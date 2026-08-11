@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0E4B4A">
+<title>Balance &amp; Stack</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --deep:#0E4B4A;
+    --deep2:#092E2D;
+    --cream:#FBF7EE;
+    --ink:#1B3634;
+    --red:#E8574B;
+    --yellow:#F5B942;
+    --green:#63B76C;
+    --blue:#4C97C9;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 82% 6%, rgba(245,185,66,0.20) 0%, rgba(245,185,66,0) 45%),
+      linear-gradient(180deg, var(--deep) 0%, var(--deep2) 100%);
+    color:var(--cream);
+    font-family:'Nunito', sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    overflow-x:hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  #app{
+    width:100%;
+    max-width:420px;
+    padding:16px 18px 24px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+  }
+  header{
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+  }
+  .title{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:1.15rem;
+    line-height:1.05;
+  }
+  .title small{
+    display:block;
+    font-family:'Nunito', sans-serif;
+    font-weight:700;
+    font-size:0.6rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--yellow);
+    margin-top:2px;
+  }
+  .scores{ text-align:right; }
+  .scores .score-val{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:1.6rem;
+    line-height:1;
+  }
+  .scores .best{
+    font-size:0.68rem;
+    font-weight:800;
+    color:var(--yellow);
+  }
+  #second-row{
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  #meter-wrap{ flex:1; }
+  #meter-track{
+    position:relative;
+    height:16px;
+    border-radius:9px;
+    background:rgba(255,255,255,0.14);
+    overflow:hidden;
+  }
+  #meter-zero{
+    position:absolute;
+    left:50%;
+    top:0; bottom:0;
+    width:2px;
+    background:rgba(255,255,255,0.45);
+  }
+  #meter-fill{
+    position:absolute;
+    top:1px;
+    height:14px;
+    width:26px;
+    left:calc(50% - 13px);
+    border-radius:8px;
+    background:var(--green);
+    box-shadow:0 0 6px rgba(0,0,0,0.35);
+  }
+  #deck-card{
+    background:#FFFFFF;
+    color:var(--ink);
+    border:2px solid var(--ink);
+    border-radius:13px;
+    padding:5px 10px 5px 6px;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.25);
+    cursor:pointer;
+  }
+  .cardgrid{
+    display:grid;
+    grid-template-columns:repeat(4,6px);
+    grid-template-rows:repeat(4,6px);
+    gap:2px;
+    width:30px;
+    height:30px;
+    background:rgba(27,54,52,0.08);
+    padding:2px;
+    border-radius:4px;
+  }
+  #deck-card span{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:0.65rem;
+    letter-spacing:0.5px;
+  }
+  #rotate-btn{
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    border:2px solid var(--ink);
+    background:#FFFFFF;
+    color:var(--ink);
+    font-size:1.4rem;
+    cursor:pointer;
+    opacity:0.4;
+    box-shadow:0 4px 10px rgba(0,0,0,0.2);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    user-select:none;
+    touch-action:manipulation;
+  }
+  #rotate-btn.active{ opacity:1; background:#F5B942; }
+  #canvas-wrap{
+    width:100%;
+    max-width:360px;
+    position:relative;
+  }
+  canvas#game{
+    display:block;
+    width:100%;
+    aspect-ratio:360/600;
+    border-radius:22px;
+    background:rgba(255, 255, 255, 0.08);
+    border:2px solid rgba(255, 255, 255, 0.25);
+    box-shadow:0 12px 30px rgba(0,0,0,0.4);
+    touch-action:none;
+  }
+  #hint{
+    font-size:0.75rem;
+    font-weight:700;
+    opacity:0.85;
+    text-align:center;
+  }
+  #gameover{
+    position:fixed;
+    inset:0;
+    background:rgba(9,46,45,0.86);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:20;
+  }
+  #gameover.hidden{ display:none; }
+  .go-card{
+    background:var(--cream);
+    color:var(--ink);
+    border-radius:24px;
+    padding:30px;
+    text-align:center;
+    width:min(300px, 100%);
+  }
+  .go-card h2{
+    font-family:'Baloo 2', sans-serif;
+    color:var(--red);
+    margin:0;
+  }
+  .go-card .go-score{ font-family:'Baloo 2', sans-serif; font-size:2.6rem; font-weight:800; }
+  #restart-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:1rem;
+    background:var(--red);
+    color:white;
+    border:none;
+    border-radius:14px;
+    padding:12px 28px;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title">BALANCE<small>&amp; STACK</small></div>
+    <div class="scores">
+      <div class="score-val" id="score">0</div>
+      <div class="best">BEST <span id="best">0</span></div>
+    </div>
+  </header>
+
+  <div id="second-row">
+    <div id="meter-wrap">
+      <div id="meter-track">
+        <div id="meter-zero"></div>
+        <div id="meter-fill"></div>
+      </div>
+    </div>
+    <button id="rotate-btn" aria-label="Rotate piece">&#8635;</button>
+    <div id="deck-card">
+      <div class="cardgrid" id="deck-icon"></div>
+      <span id="deck-label">DRAW</span>
+    </div>
+  </div>
+
+  <div id="canvas-wrap">
+    <canvas id="game" width="360" height="600"></canvas>
+  </div>
+
+  <div id="hint">Tap DRAW to get a card</div>
+</div>
+
+<div id="gameover" class="hidden">
+  <div class="go-card">
+    <h2 id="go-title">Toppled!</h2>
+    <div class="go-sub" id="go-sub">It lost balance</div>
+    <div class="go-score" id="go-score">0</div>
+    <div class="go-best">BEST <span id="go-best">0</span></div>
+    <button id="restart-btn">Play Again</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var CANVAS_W = 360, CANVAS_H = 600;
+  var CELL = 28;
+  var CX = 180;
+  var PLATFORM_Y = 410;
+  var PLATFORM_W = 196; // Matches 7 teeth perfectly (7 * 28)
+  var TEETH_COUNT = 7;
+  var TOOTH_H = 12;
+
+  var COLORHEX = {
+    red: '#E8574B',
+    darkRed: '#9E2A2B',
+    yellow: '#F5B942',
+    darkYellow: '#B57A10',
+    green: '#63B76C',
+    darkGreen: '#34703B',
+    blue: '#4C97C9',
+    darkBlue: '#255D85'
+  };
+  var PALETTE = ['red','yellow','green','blue'];
+
+  var SHAPES = [
+    { name:'plus',   cells:[[0,-1],[-1,0],[0,0],[1,0],[0,1]] },
+    { name:'L',      cells:[[0,0],[0,1],[0,2],[1,2]] },
+    { name:'square', cells:[[0,0],[1,0],[0,1],[1,1]] },
+    { name:'bar',    cells:[[-1,0],[0,0],[1,0]] },
+    { name:'T',      cells:[[-1,0],[0,0],[1,0],[0,1]] },
+    { name:'S',      cells:[[0,0],[1,0],[-1,1],[0,1]] }
+  ];
+
+  var platformAngle = 0;
+  var platformVel = 0;
+
+  var GRID_COLS = 7;
+  var GRID_ROWS = 10;
+  var grid = [];
+
+  function clearGrid(){
+    grid = [];
+    for (var r = 0; r < GRID_ROWS; r++){
+      var row = [];
+      for (var c = 0; c < GRID_COLS; c++) row.push(null);
+      grid.push(row);
+    }
+  }
+  clearGrid();
+
+  var fallingBlock = null;
+  var isAiming = false;
+  var aimX = CX, aimY = 160;
+  var score = 0, best = 0;
+  var gameOver = false;
+  var deck = [];
+  var currentCard = null;
+  var cardDrawn = false;
+  var rotationSteps = 0;
+
+  function shuffle(arr){
+    for (var i = arr.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function buildDeck(){
+    var combos = [];
+    SHAPES.forEach(function(s){
+      PALETTE.forEach(function(c){ combos.push({ type:'shape', shape:s, color:c }); });
+    });
+    for (var i = 0; i < 4; i++) combos.push({ type:'take' });
+    return shuffle(combos);
+  }
+
+  function drawCard(){
+    if (deck.length === 0) deck = buildDeck();
+    return deck.pop();
+  }
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  // Robust 90-degree cell matrix rotation
+  function getRotatedCells(baseCells, steps){
+    var cells = JSON.parse(JSON.stringify(baseCells));
+    for (var s = 0; s < (steps % 4); s++){
+      cells = cells.map(function(c){ return [-c[1], c[0]]; });
+    }
+    return cells;
+  }
+
+  function currentCells(){
+    if (!currentCard || currentCard.type !== 'shape') return [];
+    return getRotatedCells(currentCard.shape.cells, rotationSteps);
+  }
+
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+  var goTitleEl = document.getElementById('go-title');
+  var goSubEl = document.getElementById('go-sub');
+  var goScoreEl = document.getElementById('go-score');
+  var goBestEl = document.getElementById('go-best');
+  var overlay = document.getElementById('gameover');
+  var hintEl = document.getElementById('hint');
+  var deckCardEl = document.getElementById('deck-card');
+  var deckIconEl = document.getElementById('deck-icon');
+  var deckLabelEl = document.getElementById('deck-label');
+  var rotateBtn = document.getElementById('rotate-btn');
+  var meterTrack = document.getElementById('meter-track');
+  var meterFill = document.getElementById('meter-fill');
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+
+  function updateScoreUI(){ scoreEl.textContent = score; bestEl.textContent = best; }
+
+  function renderDeckFaceDown(){
+    deckIconEl.innerHTML = '';
+    for (var r = 1; r <= 4; r++){
+      for (var c = 1; c <= 4; c++){
+        var d = document.createElement('div');
+        d.style.gridColumn = c; d.style.gridRow = r;
+        d.style.background = 'rgba(27,54,52,0.35)';
+        d.style.borderRadius = '1px';
+        deckIconEl.appendChild(d);
+      }
+    }
+    deckLabelEl.textContent = 'DRAW';
+    rotateBtn.classList.remove('active');
+  }
+
+  function renderDeckRevealed(){
+    deckIconEl.innerHTML = '';
+    var cells = currentCells();
+    var xs = cells.map(function(c){ return c[0]; });
+    var ys = cells.map(function(c){ return c[1]; });
+    var minX = Math.min.apply(null, xs);
+    var minY = Math.min.apply(null, ys);
+
+    cells.forEach(function(c){
+      var d = document.createElement('div');
+      d.style.gridColumn = Math.max(1, Math.round(c[0] - minX + 1));
+      d.style.gridRow = Math.max(1, Math.round(c[1] - minY + 1));
+      d.style.background = COLORHEX[currentCard.color];
+      d.style.borderRadius = '2px';
+      deckIconEl.appendChild(d);
+    });
+    deckLabelEl.textContent = 'PLACE IT';
+    rotateBtn.classList.add('active');
+  }
+
+  function renderDeckSpecial(){
+    deckIconEl.innerHTML = '<svg width="28" height="28" viewBox="0 0 25 25"><rect x="2" y="9" width="21" height="7" rx="2" fill="' + COLORHEX.red + '" /></svg>';
+    deckLabelEl.textContent = 'TAKE ONE';
+    rotateBtn.classList.remove('active');
+  }
+
+  function setupCanvas(){
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = CANVAS_W * dpr;
+    canvas.height = CANVAS_H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  setupCanvas();
+
+  function drawStand(){
+    ctx.fillStyle = '#FBF7EE';
+    ctx.strokeStyle = '#F5B942';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(CX - 22, PLATFORM_Y + 12);
+    ctx.lineTo(CX + 22, PLATFORM_Y + 12);
+    ctx.lineTo(CX + 55, CANVAS_H - 30);
+    ctx.lineTo(CX - 55, CANVAS_H - 30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // White Semi-Circle Platform WITH Zig-Zag Teeth
+  function drawPlatform(){
+    ctx.save();
+    ctx.translate(CX, PLATFORM_Y);
+    ctx.rotate(platformAngle);
+
+    // Rounded White Semi-Circle Body
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#D1D5DB';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, PLATFORM_W / 2, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Pointed Zig-Zag Teeth along top
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#D1D5DB';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    var step = PLATFORM_W / TEETH_COUNT;
+    var startX = -PLATFORM_W / 2;
+    ctx.moveTo(startX, 0);
+    for (var i = 0; i < TEETH_COUNT; i++){
+      var tx = startX + i * step;
+      ctx.lineTo(tx + step / 2, -TOOTH_H);
+      ctx.lineTo(tx + step, 0);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    // Physical Black Logo Badge
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.roundRect(-58, 25, 116, 36, 12);
+    ctx.fill();
+
+    // Multi-color stacked logo text
+    ctx.font = '800 12px "Baloo 2", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = '#63B76C'; ctx.fillText('B', -40, 36);
+    ctx.fillStyle = '#E8574B'; ctx.fillText('A', -28, 36);
+    ctx.fillStyle = '#4C97C9'; ctx.fillText('L', -16, 36);
+    ctx.fillStyle = '#F5B942'; ctx.fillText('A', -4, 36);
+    ctx.fillStyle = '#E8574B'; ctx.fillText('N', 8, 36);
+    ctx.fillStyle = '#4C97C9'; ctx.fillText('C', 20, 36);
+    ctx.fillStyle = '#F5B942'; ctx.fillText('E', 32, 36);
+
+    ctx.font = '800 9px "Baloo 2", sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText('& STACK', 0, 50);
+
+    ctx.restore();
+  }
+
+  // Upright Block Blast 3D Grid Cell
+  function drawBlockCell(px, py, colorKey){
+    var base = COLORHEX[colorKey];
+    var darkKey = 'dark' + colorKey.charAt(0).toUpperCase() + colorKey.slice(1);
+    var dark = COLORHEX[darkKey] || '#111827';
+
+    ctx.fillStyle = base;
+    ctx.fillRect(px, py, CELL, CELL);
+
+    // Thick inner border for clean block separation
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = dark;
+    ctx.strokeRect(px + 1, py + 1, CELL - 2, CELL - 2);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillRect(px + 2, py + 2, CELL - 4, 3);
+  }
+
+  function drawGridBlocks(){
+    ctx.save();
+    ctx.translate(CX, PLATFORM_Y);
+    ctx.rotate(platformAngle);
+
+    var startX = - (GRID_COLS * CELL) / 2;
+    for (var r = 0; r < GRID_ROWS; r++){
+      for (var c = 0; c < GRID_COLS; c++){
+        if (grid[r][c]){
+          var px = startX + c * CELL;
+          // Row 0 rests down inside the zigzag teeth slots
+          var py = - (r + 1) * CELL + (TOOTH_H / 2);
+          drawBlockCell(px, py, grid[r][c]);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFallingBlock(){
+    if (!fallingBlock) return;
+    ctx.save();
+    fallingBlock.cells.forEach(function(c){
+      var px = fallingBlock.x + c[0]*CELL - CELL/2;
+      var py = fallingBlock.y + c[1]*CELL - CELL/2;
+      drawBlockCell(px, py, fallingBlock.color);
+    });
+    ctx.restore();
+  }
+
+  function drawGhost(){
+    if (!currentCard || currentCard.type !== 'shape' || fallingBlock) return;
+    var cells = currentCells();
+    var bounds = shapeColBounds(cells);
+    var targetCol = clamp(getTargetCol(aimX), -bounds.minDx, GRID_COLS - 1 - bounds.maxDx);
+    var startX = CX - (GRID_COLS * CELL) / 2;
+    var ghostX = startX + (targetCol + 0.5) * CELL;
+
+    ctx.save();
+    ctx.translate(ghostX, aimY);
+    ctx.globalAlpha = 0.65;
+
+    cells.forEach(function(c){
+      var px = c[0]*CELL - CELL/2;
+      var py = c[1]*CELL - CELL/2;
+      drawBlockCell(px, py, currentCard.color);
+    });
+    ctx.restore();
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    drawStand();
+    drawPlatform();
+    drawGridBlocks();
+    drawFallingBlock();
+    if (isAiming) drawGhost();
+  }
+
+  function updateMeter(){
+    var ratio = clamp(platformAngle / 0.70, -1, 1);
+    var trackW = meterTrack.clientWidth || 200;
+    var puckW = 26;
+    var half = (trackW - puckW) / 2;
+    meterFill.style.left = (half + ratio*half) + 'px';
+    var t = Math.abs(ratio);
+    meterFill.style.background = t < 0.35 ? COLORHEX.green : (t < 0.7 ? COLORHEX.yellow : COLORHEX.red);
+  }
+
+  function getTargetCol(screenX){
+    var startX = CX - (GRID_COLS * CELL) / 2;
+    var col = Math.floor((screenX - startX) / CELL);
+    return clamp(col, 0, GRID_COLS - 1);
+  }
+
+  function updatePhysics(){
+    if (fallingBlock){
+      fallingBlock.y += 11;
+
+      var targetCol = fallingBlock.col;
+      var cells = fallingBlock.cells;
+
+      // For each column the shape occupies, find how far down (toward the
+      // platform) that column's part of the shape reaches.
+      var colReach = {};
+      cells.forEach(function(cell){
+        var dx = cell[0], dy = cell[1];
+        if (colReach[dx] === undefined || dy > colReach[dx]) colReach[dx] = dy;
+      });
+
+      var baseRow = 0;
+      Object.keys(colReach).forEach(function(dxKey){
+        var dx = parseInt(dxKey, 10);
+        var c = targetCol + dx;
+        if (c < 0 || c >= GRID_COLS) return;
+        var topFilled = -1;
+        for (var r = GRID_ROWS - 1; r >= 0; r--){
+          if (grid[r][c] !== null){ topFilled = r; break; }
+        }
+        var need = topFilled + 1 + colReach[dx];
+        if (need > baseRow) baseRow = need;
+      });
+
+      // Target position slots right into teeth on base row
+      var targetY = PLATFORM_Y - (baseRow + 0.5) * CELL + (TOOTH_H / 2);
+
+      if (fallingBlock.y >= targetY){
+        var minDy = Math.min.apply(null, cells.map(function(c){ return c[1]; }));
+        var topRowNeeded = baseRow - minDy;
+        if (topRowNeeded >= GRID_ROWS){
+          fallingBlock = null;
+          triggerGameOver('overflow');
+          return;
+        }
+
+        cells.forEach(function(cell){
+          var r = baseRow - cell[1];
+          var c = targetCol + cell[0];
+          if (r >= 0 && r < GRID_ROWS && c >= 0 && c < GRID_COLS){
+            grid[r][c] = fallingBlock.color;
+          }
+        });
+
+        // Torque calculation for stack balancing
+        var colOffset = targetCol - (GRID_COLS / 2 - 0.5);
+        platformVel += colOffset * 0.0016;
+
+        score++;
+        updateScoreUI();
+        fallingBlock = null;
+        currentCard = null;
+        cardDrawn = false;
+        rotationSteps = 0;
+        renderDeckFaceDown();
+        updateHint();
+      }
+    }
+
+    // Platform Balance Sway: weight torque pulls it, a restoring spring pulls
+    // it back level, damping keeps it from oscillating forever. This lets it
+    // tilt and settle under load instead of inevitably toppling from any
+    // imbalance.
+    var weightTorque = 0;
+    for (var r2 = 0; r2 < GRID_ROWS; r2++){
+      for (var c2 = 0; c2 < GRID_COLS; c2++){
+        if (grid[r2][c2]){
+          var offset = c2 - (GRID_COLS / 2 - 0.5);
+          weightTorque += offset * 0.00012;
+        }
+      }
+    }
+    var SPRING_K = 0.01;
+    platformVel += weightTorque - SPRING_K * platformAngle;
+    platformVel *= 0.86;
+    platformAngle += platformVel;
+
+    if (Math.abs(platformAngle) > 0.68 && !gameOver){
+      triggerGameOver('toppled');
+    }
+  }
+
+  function shapeColBounds(cells){
+    var dxs = cells.map(function(c){ return c[0]; });
+    return { minDx: Math.min.apply(null, dxs), maxDx: Math.max.apply(null, dxs) };
+  }
+
+  function dropCurrentCard(x, y){
+    if (gameOver || !cardDrawn || !currentCard || currentCard.type !== 'shape' || fallingBlock) return;
+
+    var cells = currentCells();
+    var bounds = shapeColBounds(cells);
+    var rawCol = getTargetCol(x);
+    var col = clamp(rawCol, -bounds.minDx, GRID_COLS - 1 - bounds.maxDx);
+    var startX = CX - (GRID_COLS * CELL) / 2;
+    fallingBlock = {
+      col: col,
+      x: startX + (col + 0.5) * CELL,
+      y: y,
+      cells: cells,
+      color: currentCard.color
+    };
+    isAiming = false;
+    updateHint();
+  }
+
+  function compactColumn(c){
+    var filled = [];
+    for (var r = 0; r < GRID_ROWS; r++){
+      if (grid[r][c] !== null) filled.push(grid[r][c]);
+    }
+    for (var r2 = 0; r2 < GRID_ROWS; r2++){
+      grid[r2][c] = r2 < filled.length ? filled[r2] : null;
+    }
+  }
+
+  function removeNearestBlock(){
+    for (var r = GRID_ROWS - 1; r >= 0; r--){
+      for (var c = 0; c < GRID_COLS; c++){
+        if (grid[r][c] !== null){
+          grid[r][c] = null;
+          compactColumn(c);
+          finishSpecialCard();
+          return;
+        }
+      }
+    }
+    finishSpecialCard();
+  }
+
+  function finishSpecialCard(){
+    currentCard = null;
+    cardDrawn = false;
+    rotationSteps = 0;
+    renderDeckFaceDown();
+    updateHint();
+  }
+
+  function triggerGameOver(reason){
+    gameOver = true;
+    if (score > best) best = score;
+    setTimeout(function(){
+      if (reason === 'overflow'){
+        goTitleEl.textContent = 'Stacked too high!';
+        goSubEl.textContent = 'ran out of room on the stage';
+      } else {
+        goTitleEl.textContent = 'Toppled!';
+        goSubEl.textContent = 'It lost balance!';
+      }
+      goScoreEl.textContent = score;
+      goBestEl.textContent = best;
+      overlay.classList.remove('hidden');
+    }, 300);
+  }
+
+  function restart(){
+    clearGrid();
+    fallingBlock = null;
+    isAiming = false;
+    score = 0;
+    platformAngle = 0;
+    platformVel = 0;
+    gameOver = false;
+    deck = buildDeck();
+    currentCard = null;
+    cardDrawn = false;
+    rotationSteps = 0;
+    renderDeckFaceDown();
+    updateScoreUI();
+    overlay.classList.add('hidden');
+    updateHint();
+  }
+
+  function getLogicalX(clientX){
+    var rect = canvas.getBoundingClientRect();
+    return (clientX - rect.left) * (CANVAS_W / rect.width);
+  }
+  function getLogicalY(clientY){
+    var rect = canvas.getBoundingClientRect();
+    return (clientY - rect.top) * (CANVAS_H / rect.height);
+  }
+
+  canvas.addEventListener('pointerdown', function(e){
+    if (gameOver || !cardDrawn || !currentCard) return;
+    if (currentCard.type === 'take'){
+      removeNearestBlock();
+      return;
+    }
+    isAiming = true;
+    aimX = getLogicalX(e.clientX);
+    aimY = clamp(getLogicalY(e.clientY), 30, PLATFORM_Y - 120);
+  });
+
+  canvas.addEventListener('pointermove', function(e){
+    if (!isAiming) return;
+    aimX = getLogicalX(e.clientX);
+    aimY = clamp(getLogicalY(e.clientY), 30, PLATFORM_Y - 120);
+  });
+
+  window.addEventListener('pointerup', function(){
+    if (!isAiming) return;
+    dropCurrentCard(aimX, aimY);
+  });
+
+  deckCardEl.addEventListener('click', function(){
+    if (gameOver || cardDrawn || fallingBlock) return;
+    currentCard = drawCard();
+    cardDrawn = true;
+    rotationSteps = 0;
+    if (currentCard.type === 'shape'){
+      renderDeckRevealed();
+    } else {
+      renderDeckSpecial();
+    }
+    updateHint();
+  });
+
+  // Dedicated Rotate handler supporting touch & pointer clicks
+  function handleRotate(e){
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!cardDrawn || !currentCard || currentCard.type !== 'shape') return;
+    rotationSteps = (rotationSteps + 1) % 4;
+    renderDeckRevealed();
+  }
+
+  rotateBtn.addEventListener('pointerdown', handleRotate);
+
+  document.getElementById('restart-btn').addEventListener('click', restart);
+
+  function updateHint(){
+    if (gameOver) return;
+    if (fallingBlock){
+      hintEl.textContent = 'Dropping\u2026';
+    } else if (cardDrawn){
+      if (currentCard.type === 'shape'){
+        hintEl.textContent = 'Tap \u27F3 to rotate! Drag to aim & release.';
+      } else {
+        hintEl.textContent = 'Tap screen to remove top block!';
+      }
+    } else {
+      hintEl.textContent = 'Tap DRAW to get a card';
+    }
+  }
+
+  function loop(){
+    requestAnimationFrame(loop);
+    if (!gameOver) updatePhysics();
+    draw();
+    updateMeter();
+  }
+
+  deck = buildDeck();
+  renderDeckFaceDown();
+  updateScoreUI();
+  updateHint();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('service-worker.js').catch(function(){});
+    });
+  }
+</script>
+</body>
+</html>
